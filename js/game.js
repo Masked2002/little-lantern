@@ -486,6 +486,7 @@
 
   const MOVER = 0.5;
   const LANTERN = 1.8;
+  const BLADE = 1.3;
   function sx(x, cam) { return (x - cam) * (H / WORLD_H); }
   function sy(y) { return y * (H / WORLD_H); }
   function playCam() { return run.x - worldW * 0.5; }
@@ -711,7 +712,7 @@
             const dy = L.y - c.y;
             const len = Math.hypot(dx, dy) || 1;
             const tint = enemyTint(c.art);
-            jellyShots.push({ x: c.x + 70, y: c.y, vx: dx / len * 260, vy: dy / len * 260, glow: tint.glow, who: c.name });
+            jellyShots.push({ x: c.x + 70, y: c.y, vx: dx / len * 260, vy: dy / len * 260, hex: tint.hex, who: c.name });
             sfx("enemy_shoot");
             burst(run.x - 220, run.y, tint.hex, 8, 80, 0.3, 4);
           }
@@ -759,8 +760,10 @@
       drawSheet(c.art, c.x, c.y + bob, w, h, c.ph, c.face < 0);
     });
     jellyShots.forEach((s) => {
-      glowDot(s.x, s.y, 18, s.glow || "rgba(255,160,120,0.95)", "rgba(255,255,255,0)");
-      if (IMG.spark) drawSprite(IMG.spark, s.x, s.y, 14);
+      ctx.fillStyle = s.hex || "#ff8a6a";
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 11, 0, Math.PI * 2);
+      ctx.fill();
     });
   }
 
@@ -1101,7 +1104,7 @@
         }
       } else {
         const y = o.y + Math.sin(run.age * 1.4 + o.ph) * 150;
-        const size = o.r * 2.1 * sc * MOVER;
+        const size = o.r * 2.1 * sc * MOVER * BLADE;
         if (saw) {
           const sxw = sx(o.x, cam);
           const syw = sy(y);
@@ -1114,7 +1117,7 @@
         } else {
           ctx.fillStyle = "#e23b4a";
           ctx.beginPath();
-          ctx.arc(sx(o.x, cam), sy(y), o.r * sc, 0, Math.PI * 2);
+          ctx.arc(sx(o.x, cam), sy(y), o.r * sc * MOVER * BLADE, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -1402,7 +1405,7 @@
         const y = o.y + Math.sin(run.age * 1.4 + o.ph) * 150;
         const dx = run.x - o.x;
         const dy = run.y - y;
-        if (dx * dx + dy * dy < (o.r * MOVER + R - 10) * (o.r * MOVER + R - 10)) hurt(false);
+        if (dx * dx + dy * dy < (o.r * MOVER * BLADE + R - 10) * (o.r * MOVER * BLADE + R - 10)) hurt(false);
         else if (Math.random() < dt * 5) mote(o.x, y, (Math.random() - 0.5) * 50, (Math.random() - 0.5) * 50, 0.28, "#ff7a72", 3, 0);
       }
     });
