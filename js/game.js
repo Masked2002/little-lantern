@@ -2,6 +2,7 @@
    Saves: inside YouTube, only ytgame.game.saveData (the player's YouTube account).
    YouTube does not allow a second save. Outside YouTube, localStorage in this browser.
    Ads: optional rewarded ads for a revive, daily crystals, a glow bucket, and lantern skins.
+   One interstitial when a run ends, inside YouTube only. The pass skips every ad.
    The ₹299 pass and rupee prices are charged on Google Play. This page cannot take that payment.
 */
 (function () {
@@ -1569,6 +1570,22 @@
     if (!run.adRevive) add(rewardLabel(), "revive-ad");
     add("Home", "home");
     show("over");
+    maybeInterstitial();
+  }
+
+  async function maybeInterstitial() {
+    if (save.pass || rewardLock) return;
+    if (!inPlayables() || !ytgame.ads || !ytgame.ads.requestInterstitialAd) return;
+    rewardLock = true;
+    let timer = 0;
+    try {
+      await Promise.race([
+        ytgame.ads.requestInterstitialAd(),
+        new Promise((resolve) => { timer = setTimeout(resolve, 45000); })
+      ]);
+    } catch (e) { /* the rest screen is already up */ }
+    clearTimeout(timer);
+    rewardLock = false;
   }
 
   function rewardLabel() {
