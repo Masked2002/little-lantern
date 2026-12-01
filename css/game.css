@@ -162,6 +162,12 @@ button.primary:active:not(:disabled) { box-shadow: 0 0 0 10px rgba(255, 183, 3, 
 }
 .card b { font-size: 18px; }
 .card button { align-self: flex-end; }
+.skin-card { gap: 10px; }
+.skin-row { display: flex; gap: 12px; align-items: center; }
+.skin-row img { width: 54px; height: 72px; object-fit: contain; }
+.skin-row div { display: flex; flex-direction: column; gap: 4px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.actions button { align-self: auto; min-height: 44px; padding: 8px 12px; font-size: 15px; }
 .panel {
   width: min(440px, 100%);
   background: #1b1038;
