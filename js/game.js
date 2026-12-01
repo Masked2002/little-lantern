@@ -486,6 +486,7 @@
 
   function sx(x, cam) { return (x - cam) * (H / WORLD_H); }
   function sy(y) { return y * (H / WORLD_H); }
+  function playCam() { return run.x - worldW * 0.5; }
 
   function roundRect(x, y, w, h, r) {
     const rr = Math.min(r, w / 2, h / 2);
@@ -671,8 +672,8 @@
   }
 
   function lanternScreen() {
-    if (screen === "play" && run) return { x: sx(run.x, run.x - worldW * 0.28), y: sy(run.y) };
-    return { x: W * 0.32, y: H * 0.46 };
+    if (screen === "play" && run) return { x: sx(run.x, playCam()), y: sy(run.y) };
+    return { x: W * 0.5, y: H * 0.46 };
   }
 
   function updateLife(dt) {
@@ -893,7 +894,7 @@
       }));
       animalsW = W;
     }
-    const cam = screen === "play" && run ? run.x - worldW * 0.28 : menuT * 80;
+    const cam = screen === "play" && run ? playCam() : menuT * 80;
     let dcam = cam - animalCam;
     if (Math.abs(dcam) > 900) dcam = 0;
     animalCam = cam;
@@ -1052,7 +1053,7 @@
 
   function drawRun() {
     if (!run) return;
-    const cam = run.x - worldW * 0.28;
+    const cam = playCam();
     const mNow = meters();
     drawWorld(cam, mNow);
     const sc = H / WORLD_H;
@@ -1254,10 +1255,10 @@
       menuT += 0.016;
       const x = menuT * 80;
       drawWorld(x, save.best);
-      drawLantern(W * 0.32, H * 0.46 + Math.sin(menuT) * 16, Math.max(0.72, H / 880), save.lantern, Math.sin(menuT * 1.4) * 0.06, 1, true);
+      drawLantern(W * 0.5, H * 0.46 + Math.sin(menuT) * 16, Math.max(0.72, H / 880), save.lantern, Math.sin(menuT * 1.4) * 0.06, 1, true);
     }
     drawLife();
-    const camNow = screen === "play" && run ? run.x - worldW * 0.28 : menuT * 80;
+    const camNow = screen === "play" && run ? playCam() : menuT * 80;
     drawFx(camNow);
   }
 
@@ -1467,7 +1468,7 @@
     run.shots = [];
     run.bolts = [];
     sfx("enemy_appear");
-    ring(run.x + worldW * 0.62, WORLD_H * 0.48, "#d9b6ff", 16, 150, 6);
+    ring(run.x + worldW * 0.28, WORLD_H * 0.48, "#d9b6ff", 16, 150, 6);
     flashRgb = "190,160,255";
     flash = 0.25;
   }
@@ -1561,7 +1562,7 @@
   function updateFight(dt) {
     const e = run.enemy;
     if (!e) return;
-    e.x = run.x + worldW * 0.62;
+    e.x = run.x + worldW * 0.28;
     e.t += dt;
     e.y = WORLD_H * 0.48 + Math.sin(e.t * 0.8) * 180;
     e.slow = Math.max(0, e.slow - dt);
