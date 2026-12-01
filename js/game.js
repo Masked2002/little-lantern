@@ -1,9 +1,8 @@
 /* Little Lantern — YouTube Playable
    Saves: inside YouTube, only ytgame.game.saveData (the player's YouTube account).
    YouTube does not allow a second save. Outside YouTube, localStorage in this browser.
-   Ads: optional rewarded ads for a revive, daily crystals, a glow bucket, and lantern skins.
+   Ads: a rewarded ad pays 50 Glow. The last 4 lanterns and the last 4 skies are bought with that Glow.
    One interstitial when a run ends, inside YouTube only. The pass skips every ad.
-   The ₹299 pass and rupee prices are charged on Google Play. This page cannot take that payment.
 */
 (function () {
   "use strict";
@@ -11,8 +10,9 @@
   const KEY = "little-lantern-save";
   const WORLD_H = 1200;
   const WORLD_LEN = 1600;
-  const PASS_INR = 299;
-  const PASS_SKINS = ["royal", "peach", "lotus", "mint"];
+  const AD_GLOW = 50;
+  const AD_SKIES = ["lavender", "festival", "candy", "space"];
+  const SKY_COST = { lavender: 200, festival: 250, candy: 300, space: 400 };
   const CREATURES = [
     { name: "Gloom Moth", img: "enemy_01_moth" },
     { name: "Ink Jelly", img: "enemy_04_jelly" },
@@ -57,20 +57,15 @@
   ];
 
   const LANTERNS = {
-    classic: { name: "Classic", glow: 0, inr: 0, ads: 0, base: "classic", a: "#ffb45a", b: "#e86a2a" },
-    peach: { name: "Peach Moon", glow: 120, inr: 49, ads: 2, base: "peach", a: "#ffd0b0", b: "#ff7a6a" },
-    lotus: { name: "Lotus", glow: 250, inr: 79, ads: 3, base: "lotus", a: "#ffb0d0", b: "#c04080" },
-    mint: { name: "Mint Breeze", glow: 400, inr: 99, ads: 4, base: "classic", hue: 95, a: "#b6ffd8", b: "#2fbf86" },
-    royal: { name: "Royal Sun", glow: 0, inr: 0, ads: 0, base: "royal", pass: true, a: "#ffe08a", b: "#e09000" },
-    crystal: { name: "Crystal", glow: 700, inr: 129, ads: 5, base: "classic", hue: 175, a: "#d4f4ff", b: "#3aa0e0" },
-    eclipse: { name: "Eclipse", glow: 1600, inr: 199, ads: 8, base: "lotus", hue: 40, a: "#ffe9a8", b: "#ffcf70" },
-    voidrift: { name: "Void Rift", glow: 2200, inr: 249, ads: 10, base: "classic", hue: 250, a: "#d0b0ff", b: "#6a3ad0" }
+    classic: { name: "Classic", glow: 0, base: "classic", a: "#ffb45a", b: "#e86a2a" },
+    peach: { name: "Peach Moon", glow: 0, base: "peach", a: "#ffd0b0", b: "#ff7a6a" },
+    lotus: { name: "Lotus", glow: 100, base: "lotus", a: "#ffb0d0", b: "#c04080" },
+    mint: { name: "Mint Breeze", glow: 150, base: "classic", hue: 95, a: "#b6ffd8", b: "#2fbf86" },
+    royal: { name: "Royal Sun", glow: 200, base: "royal", ad: true, a: "#ffe08a", b: "#e09000" },
+    crystal: { name: "Crystal", glow: 250, base: "classic", hue: 175, ad: true, a: "#d4f4ff", b: "#3aa0e0" },
+    eclipse: { name: "Eclipse", glow: 300, base: "lotus", hue: 40, ad: true, a: "#ffe9a8", b: "#ffcf70" },
+    voidrift: { name: "Void Rift", glow: 400, base: "classic", hue: 250, ad: true, a: "#d0b0ff", b: "#6a3ad0" }
   };
-  const BUCKETS = [
-    { id: "spark", name: "Spark bucket", glow: 300, inr: 0, ad: true },
-    { id: "lantern", name: "Lantern bucket", glow: 1200, inr: 49 },
-    { id: "sky", name: "Sky bucket", glow: 3000, inr: 99 }
-  ];
 
   const SKILLS = [
     { id: "ember", name: "Ember Shot", cost: 0, cd: 0.42, desc: "The fire button." },
@@ -113,7 +108,7 @@
       v: 1, best: 0, glow: 0, crystals: 3, coins: 0, pass: false,
       items: { revive: 1, shield: 0, magnet: 0 },
       lightLv: 0, magnetLv: 0,
-      lantern: "classic", owned: ["classic"], ownedSkills: ["ember"],
+      lantern: "classic", owned: ["classic", "peach"], ownedSkills: ["ember"], ownedSkies: [],
       slots: ["ember", ""], startSky: "sunset",
       adDay: "", adCrys: 0, adGlow: 0, runs: 0, skinAds: {},
       settings: { music: 1, sfx: 1, amb: 1, quality: 2, motion: false, autofire: false }
@@ -133,7 +128,8 @@
     if (typeof d.startSky === "string" && WORLDS.some((w) => w.id === d.startSky)) s.startSky = d.startSky;
     if (typeof d.adDay === "string") s.adDay = d.adDay;
     if (Array.isArray(d.owned)) s.owned = d.owned.filter((x) => typeof x === "string" && LANTERNS[x]);
-    if (!s.owned.includes("classic")) s.owned.unshift("classic");
+    ["classic", "peach"].forEach((id) => { if (!s.owned.includes(id)) s.owned.push(id); });
+    s.ownedSkies = Array.isArray(d.ownedSkies) ? d.ownedSkies.filter((id) => AD_SKIES.indexOf(id) >= 0) : [];
     if (Array.isArray(d.ownedSkills)) s.ownedSkills = d.ownedSkills.filter((x) => SKILLS.some((sk) => sk.id === x));
     if (!s.ownedSkills.includes("ember")) s.ownedSkills.unshift("ember");
     if (Array.isArray(d.slots) && d.slots.length >= 2) {
@@ -151,8 +147,8 @@
         if (typeof n === "number" && isFinite(n)) s.skinAds[id] = Math.max(0, Math.floor(n));
       });
     }
-    if (s.pass) PASS_SKINS.forEach((id) => { if (!s.owned.includes(id)) s.owned.push(id); });
     if (!s.owned.includes(s.lantern)) s.lantern = "classic";
+    if (AD_SKIES.indexOf(s.startSky) >= 0 && s.ownedSkies.indexOf(s.startSky) < 0) s.startSky = "sunset";
     s.slots[0] = s.ownedSkills.includes(s.slots[0]) ? s.slots[0] : "ember";
     if (s.slots[1] && !s.ownedSkills.includes(s.slots[1])) s.slots[1] = "";
     if (d.settings && typeof d.settings === "object") {
@@ -214,6 +210,7 @@
       skinAds[id] = Math.max(out.skinAds[id] || 0, now.skinAds[id] || 0, base.skinAds[id] || 0);
     });
     out.skinAds = skinAds;
+    out.ownedSkies = Array.from(new Set((out.ownedSkies || []).concat(now.ownedSkies || [])));
     out.owned = Array.from(new Set(out.owned.concat(now.owned)));
     out.ownedSkills = Array.from(new Set(out.ownedSkills.concat(now.ownedSkills)));
     if (now.lantern !== base.lantern) out.lantern = now.lantern;
@@ -382,8 +379,13 @@
     });
   }
 
+  function skyOpen(w) {
+    if (AD_SKIES.indexOf(w.id) >= 0) return save.ownedSkies.indexOf(w.id) >= 0;
+    return save.best >= w.unlock;
+  }
+
   function route() {
-    const open = WORLDS.filter((w) => save.best >= w.unlock);
+    const open = WORLDS.filter((w) => skyOpen(w));
     const list = open.length ? open : [WORLDS[0]];
     let i = list.findIndex((w) => w.id === save.startSky);
     if (i < 0) i = 0;
@@ -1665,14 +1667,8 @@
       h.textContent = text;
       list.appendChild(h);
     };
-    head("Game Pass");
-    card("Lantern Pass", "₹" + PASS_INR + ". No ads, and Peach Moon, Lotus, Mint Breeze and Royal Sun are included.", save.pass ? "Owned" : "₹" + PASS_INR, "buy-pass", "", save.pass);
-    head("Glow buckets");
-    card("Spark bucket", "300 Glow. Optional, up to 3 a day. " + save.adGlow + " of 3 used.", save.adGlow >= 3 ? "Done" : rewardLabel(), "daily", "glow", save.adGlow >= 3);
-    BUCKETS.forEach((bucket) => {
-      if (bucket.ad) return;
-      card(bucket.name, bucket.glow + " Glow in one bucket.", "₹" + bucket.inr, "buy-inr", bucket.id, false);
-    });
+    head("Glow");
+    card("Watch an ad", "One ad adds " + AD_GLOW + " Glow. Spend it on the last 4 lanterns and the last 4 skies.", rewardLabel(), "daily", "glow", false);
     card("+3 Crystals", "Optional, up to 3 a day. " + save.adCrys + " of 3 used.", save.adCrys >= 3 ? "Done" : rewardLabel(), "daily", "crystals", save.adCrys >= 3);
     head("Lantern skins");
     Object.keys(LANTERNS).forEach((id) => {
@@ -1691,7 +1687,7 @@
       b.textContent = L.name;
       const p = document.createElement("span");
       p.className = "fine";
-      p.textContent = owned ? "Tap Use to fly with it." : (L.pass ? "Included with the ₹" + PASS_INR + " pass." : "Yours to keep.");
+      p.textContent = owned ? "Tap Use to fly with it." : (L.ad ? "Bought with Glow. One ad adds " + AD_GLOW + "." : "Spend Glow you earn while flying.");
       copy.append(b, p);
       row.append(img, copy);
       const actions = document.createElement("div");
@@ -1709,12 +1705,6 @@
       if (owned) addBtn(save.lantern === id ? "In use" : "Use", "equip-skin", save.lantern === id, save.lantern !== id);
       else {
         if (L.glow > 0) addBtn(L.glow + " glow", "buy-glow", save.glow < L.glow, save.glow >= L.glow);
-        if (L.inr > 0) addBtn("₹" + L.inr, "buy-inr", false, false);
-        if (L.ads > 0) {
-          const seen = save.skinAds[id] || 0;
-          addBtn("Watch " + seen + "/" + L.ads, "watch-skin", false, false);
-        }
-        if (L.pass && !L.glow && !L.inr && !L.ads) addBtn("With the pass", "buy-pass", save.pass, false);
       }
       el.append(row, actions);
       list.appendChild(el);
@@ -1733,21 +1723,33 @@
     const list = $("sky-list");
     list.innerHTML = "";
     WORLDS.forEach((w) => {
-      const open = save.best >= w.unlock;
+      const open = skyOpen(w);
+      const ad = AD_SKIES.indexOf(w.id) >= 0;
       const el = document.createElement("div");
       el.className = "card";
       const b = document.createElement("b");
       b.textContent = w.name;
       const p = document.createElement("span");
       p.className = "fine";
-      p.textContent = open ? (save.startSky === w.id ? "You start here." : "Tap to start here.") : "Reach " + fmt(w.unlock) + " m to open.";
+      p.textContent = open ? (save.startSky === w.id ? "You start here." : "Tap to start here.") : (ad ? SKY_COST[w.id] + " Glow. One ad adds " + AD_GLOW + "." : "Reach " + fmt(w.unlock) + " m to open.");
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.textContent = open ? (save.startSky === w.id ? "Selected" : "Start here") : "Locked";
-      btn.disabled = !open || save.startSky === w.id;
-      btn.dataset.act = "sky";
       btn.dataset.id = w.id;
-      if (open && save.startSky !== w.id) btn.className = "primary";
+      if (open) {
+        btn.textContent = save.startSky === w.id ? "Selected" : "Start here";
+        btn.disabled = save.startSky === w.id;
+        btn.dataset.act = "sky";
+        if (save.startSky !== w.id) btn.className = "primary";
+      } else if (ad) {
+        btn.textContent = SKY_COST[w.id] + " glow";
+        btn.dataset.act = "buy-sky";
+        btn.disabled = save.glow < SKY_COST[w.id];
+        if (save.glow >= SKY_COST[w.id]) btn.className = "primary";
+      } else {
+        btn.textContent = "Locked";
+        btn.disabled = true;
+        btn.dataset.act = "sky";
+      }
       el.append(b, p, btn);
       list.appendChild(el);
     });
@@ -1924,10 +1926,6 @@
         run.adRevive = true;
         revive();
       });
-    } else if (name === "buy-pass" && !save.pass) {
-      toast("The ₹" + PASS_INR + " pass is charged on Google Play. This page cannot take the payment.");
-    } else if (name === "buy-inr") {
-      toast("That price is charged on Google Play. This page cannot take the payment.");
     } else if (name === "buy-glow" && LANTERNS[id] && !save.owned.includes(id) && save.glow >= LANTERNS[id].glow && LANTERNS[id].glow > 0) {
       save.glow -= LANTERNS[id].glow;
       save.owned.push(id);
@@ -1942,19 +1940,15 @@
       mark();
       persist();
       openShop();
-    } else if (name === "watch-skin" && LANTERNS[id] && !save.owned.includes(id) && LANTERNS[id].ads > 0) {
-      claimReward("skin-" + id, () => {
-        save.skinAds[id] = (save.skinAds[id] || 0) + 1;
-        if (save.skinAds[id] >= LANTERNS[id].ads) {
-          save.owned.push(id);
-          save.lantern = id;
-          toast(LANTERNS[id].name + " is yours");
-          sfx("unlock");
-        } else toast("Watch " + save.skinAds[id] + " of " + LANTERNS[id].ads);
-        mark();
-        persist();
-        if (screen === "shop" || screen === "breath") openShop();
-      });
+    } else if (name === "buy-sky" && SKY_COST[id] && save.ownedSkies.indexOf(id) < 0 && save.glow >= SKY_COST[id]) {
+      save.glow -= SKY_COST[id];
+      save.ownedSkies.push(id);
+      save.startSky = id;
+      mark();
+      persist();
+      sfx("unlock");
+      toast(WORLDS.filter((w) => w.id === id)[0].name + " is open");
+      openSkies();
     } else if (name === "buy-item") {
       const cost = { revive: 40, shield: 50, magnet: 60 }[id];
       if (cost && save.coins >= cost) {
@@ -1974,7 +1968,7 @@
         const c = [100, 250, 500][save.magnetLv];
         if (save.glow >= c) { save.glow -= c; save.magnetLv += 1; mark(); persist(); openShop(); }
       }
-    } else if (name === "sky" && WORLDS.some((w) => w.id === id && save.best >= w.unlock)) {
+    } else if (name === "sky" && WORLDS.some((w) => w.id === id && skyOpen(w))) {
       save.startSky = id;
       mark();
       persist();
@@ -1999,16 +1993,22 @@
         persist();
       }
       openSkills();
-    } else if (name === "daily") {
-      const key = id === "glow" ? "adGlow" : "adCrys";
-      if (save[key] >= 3) return;
-      claimReward(id === "glow" ? "daily-glow" : "daily-crystals", () => {
-        save[key] += 1;
-        if (id === "glow") save.glow += 300;
-        else save.crystals += 3;
+    } else if (name === "daily" && id === "glow") {
+      claimReward("glow-50", () => {
+        save.glow += AD_GLOW;
         mark();
         persist();
-        toast(id === "glow" ? "Spark bucket +300 Glow" : "+3 Crystals");
+        toast("+" + AD_GLOW + " Glow");
+        if (screen === "shop" || screen === "breath") openShop();
+      });
+    } else if (name === "daily" && id === "crystals") {
+      if (save.adCrys >= 3) return;
+      claimReward("daily-crystals", () => {
+        save.adCrys += 1;
+        save.crystals += 3;
+        mark();
+        persist();
+        toast("+3 Crystals");
         if (screen === "shop" || screen === "breath") openShop();
       });
     }
