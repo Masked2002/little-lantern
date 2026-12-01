@@ -485,6 +485,7 @@
   }
 
   const MOVER = 0.5;
+  const LANTERN = 1.8;
   function sx(x, cam) { return (x - cam) * (H / WORLD_H); }
   function sy(y) { return y * (H / WORLD_H); }
   function playCam() { return run.x - worldW * 0.5; }
@@ -1080,7 +1081,7 @@
           drawSprite(spark, lx + Math.sin(run.age * 2.4 + i * 1.7) * 16, ly - 18, 11 + (i % 2) * 4);
           ctx.globalAlpha = 1;
         }
-        drawLantern(lx, ly, 0.34 * MOVER, skin, s.lean, 1, true);
+        drawLantern(lx, ly, 0.34 * MOVER * LANTERN, skin, s.lean, 1, true);
       });
     });
     run.obs.forEach((o) => {
@@ -1141,7 +1142,7 @@
         ctx.fill();
       }
     });
-    drawLantern(sx(run.x, cam), sy(run.y), Math.max(0.68, H / 980) * MOVER, save.lantern, run.tilt, run.squash, true);
+    drawLantern(sx(run.x, cam), sy(run.y), Math.max(0.68, H / 980) * MOVER * LANTERN, save.lantern, run.tilt, run.squash, true);
     if (run.shade > cam - 100) {
       ctx.fillStyle = "#1a0c30";
       ctx.fillRect(0, 0, Math.max(0, sx(run.shade, cam)), H);
@@ -1259,7 +1260,7 @@
       menuT += 0.016;
       const x = menuT * 80;
       drawWorld(x, save.best);
-      drawLantern(W * 0.5, H * 0.46 + Math.sin(menuT) * 16, Math.max(0.72, H / 880) * MOVER, save.lantern, Math.sin(menuT * 1.4) * 0.06, 1, true);
+      drawLantern(W * 0.5, H * 0.46 + Math.sin(menuT) * 16, Math.max(0.72, H / 880) * MOVER * LANTERN, save.lantern, Math.sin(menuT * 1.4) * 0.06, 1, true);
     }
     drawLife();
     const camNow = screen === "play" && run ? playCam() : menuT * 80;
