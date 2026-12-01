@@ -485,7 +485,6 @@
   }
 
   const MOVER = 0.5;
-  const PILLAR = 0.23;
   function sx(x, cam) { return (x - cam) * (H / WORLD_H); }
   function sy(y) { return y * (H / WORLD_H); }
   function playCam() { return run.x - worldW * 0.5; }
@@ -1088,9 +1087,8 @@
       if (o.type === "pillar") {
         const top = o.gapY - o.gapH / 2;
         const bot = o.gapY + o.gapH / 2;
-        const full = o.w * sc;
-        const hit = full * PILLAR;
-        const pw = Math.max(72, full * 1.55) * PILLAR;
+        const hit = o.w * sc;
+        const pw = Math.max(72, hit * 1.55);
         const x = sx(o.x, cam) - (pw - hit) / 2;
         if (pillar) {
           blitPillar(pillar, x, 0, pw, sy(top), true);
@@ -1398,7 +1396,7 @@
     const R = 28;
     run.obs.forEach((o) => {
       if (o.type === "pillar") {
-        if (run.x > o.x && run.x < o.x + o.w * PILLAR && (run.y < o.gapY - o.gapH / 2 || run.y > o.gapY + o.gapH / 2)) hurt(false);
+        if (run.x > o.x && run.x < o.x + o.w && (run.y < o.gapY - o.gapH / 2 || run.y > o.gapY + o.gapH / 2)) hurt(false);
       } else {
         const y = o.y + Math.sin(run.age * 1.4 + o.ph) * 150;
         const dx = run.x - o.x;
