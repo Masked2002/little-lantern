@@ -682,7 +682,7 @@
     }
     const flying = screen === "play" && run && run.phase === "fly";
     if (!flying) jellyShots = [];
-    const scroll = flying ? 36 : 10;
+    const scroll = flying ? 36 * 1.7 : 10;
     life = life.filter((c) => {
       c.age += dt;
       c.ph += dt;
@@ -1338,7 +1338,7 @@
   }
 
   function flightSpeed() {
-    return 250 * (1.2 + 0.3 * (meters() / WORLD_LEN));
+    return 250 * (1.2 + 0.3 * (meters() / WORLD_LEN)) * 1.7;
   }
 
   function updateFly(dt) {
@@ -1351,8 +1351,8 @@
     }
     stepLantern(dt);
     run.light = Math.max(0, run.light - (0.02 - save.lightLv * 0.004) * dt);
-    if (run.light < 0.18) run.shade += 110 * dt;
-    else run.shade -= 70 * dt;
+    if (run.light < 0.18) run.shade += 110 * 1.7 * dt;
+    else run.shade -= 70 * 1.7 * dt;
     if (run.x - run.shade < 80) endRun("The Shade caught the light");
     if (!run) return;
     const step = Math.floor(meters() / 25);
