@@ -23,6 +23,15 @@ html, body {
   -webkit-user-select: none;
 }
 button, p, h1, h2, span { user-select: none; }
+#stage {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 100vw;
+  height: 100vh;
+  transform: translate(-50%, -50%) scale(0.333333);
+  transform-origin: center center;
+}
 canvas {
   position: fixed;
   inset: 0;
