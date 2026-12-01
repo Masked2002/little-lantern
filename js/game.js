@@ -68,11 +68,19 @@
   };
 
   const SKILLS = [
-    { id: "ember", name: "Ember Shot", cost: 0, cd: 0.42, desc: "The fire button." },
-    { id: "twin", name: "Twin Sparks", cost: 200, cd: 0.7, desc: "Two hits." },
-    { id: "heal", name: "Healing Glow", cost: 280, cd: 6, desc: "Mends one heart." },
-    { id: "frost", name: "Frost Nova", cost: 320, cd: 5, desc: "Slows the creature's shots." },
-    { id: "beam", name: "Lantern Beam", cost: 450, cd: 3.2, desc: "A heavy blast." }
+    { id: "ember", name: "Ember", cost: 0, cd: 0.38, dmg: 1, speed: 980, desc: "Fast and straight. Hits for 1." },
+    { id: "arc", name: "Arc", cost: 0, cd: 0.5, dmg: 1, speed: 640, amp: 78, freq: 6.5, color: "#ffe08a", desc: "A curving spark. Hits for 1." },
+    { id: "dart", name: "Needle", cost: 150, cd: 0.3, dmg: 2, speed: 1400, r: 10, color: "#fff6d0", desc: "Very fast. Hits for 2." },
+    { id: "twin", name: "Twin Sparks", cost: 200, cd: 0.65, dmg: 1, speed: 900, color: "#ffe08a", desc: "Two fast shots. Each hits for 1.", shots: [{ dy: -34 }, { dy: 34 }] },
+    { id: "lob", name: "Slow Lantern", cost: 250, cd: 1.2, dmg: 4, speed: 280, r: 28, color: "#ff8a3d", desc: "Slow and heavy. Hits for 4." },
+    { id: "wave", name: "Ribbon", cost: 250, cd: 0.55, dmg: 1, speed: 720, amp: 110, freq: 9, color: "#ff9ec8", desc: "A wide wave. Hits for 1." },
+    { id: "spiral", name: "Spiral", cost: 300, cd: 0.75, dmg: 2, speed: 540, amp: 44, freq: 16, color: "#d0a6ff", desc: "A tight curl. Hits for 2." },
+    { id: "scatter", name: "Scatter", cost: 350, cd: 0.9, dmg: 1, speed: 820, color: "#ffd27a", desc: "Three shots at once. Each hits for 1.", shots: [{ dy: -52 }, { dy: 0 }, { dy: 52 }] },
+    { id: "heal", name: "Mend", cost: 300, cd: 6, heal: true, desc: "Mends one heart." },
+    { id: "frost", name: "Frost", cost: 350, cd: 4.2, dmg: 2, speed: 500, slow: 3, r: 18, color: "#c8f4ff", desc: "A slow chill. Hits for 2 and slows the creature." },
+    { id: "comet", name: "Comet", cost: 400, cd: 1.55, dmg: 5, speed: 240, r: 34, color: "#fff1a8", desc: "Very slow. Hits for 5." },
+    { id: "beam", name: "Beam", cost: 450, cd: 2.6, dmg: 3, speed: 1240, r: 22, color: "#fff6d0", beam: true, desc: "A fast heavy line. Hits for 3." },
+    { id: "fan", name: "Storm Fan", cost: 500, cd: 1.05, dmg: 1, speed: 1120, color: "#b7d0ff", desc: "Five quick needles. Each hits for 1.", shots: [{ dy: -68 }, { dy: -34 }, { dy: 0 }, { dy: 34 }, { dy: 68 }] }
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -108,8 +116,8 @@
       v: 1, best: 0, glow: 0, crystals: 3, coins: 0, pass: false,
       items: { revive: 1, shield: 0, magnet: 0 },
       lightLv: 0, magnetLv: 0,
-      lantern: "classic", owned: ["classic", "peach"], ownedSkills: ["ember"], ownedSkies: [],
-      slots: ["ember", ""], startSky: "sunset",
+      lantern: "classic", owned: ["classic", "peach"], ownedSkills: ["ember", "arc"], ownedSkies: [],
+      slots: ["ember", "arc"], startSky: "sunset",
       adDay: "", adCrys: 0, adGlow: 0, runs: 0, skinAds: {},
       settings: { music: 1, sfx: 1, amb: 1, quality: 2, motion: false, autofire: false }
     };
@@ -132,6 +140,7 @@
     s.ownedSkies = Array.isArray(d.ownedSkies) ? d.ownedSkies.filter((id) => AD_SKIES.indexOf(id) >= 0) : [];
     if (Array.isArray(d.ownedSkills)) s.ownedSkills = d.ownedSkills.filter((x) => SKILLS.some((sk) => sk.id === x));
     if (!s.ownedSkills.includes("ember")) s.ownedSkills.unshift("ember");
+    if (!s.ownedSkills.includes("arc")) s.ownedSkills.push("arc");
     if (Array.isArray(d.slots) && d.slots.length >= 2) {
       s.slots = [String(d.slots[0] || "ember"), String(d.slots[1] || "")];
     }
@@ -150,7 +159,7 @@
     if (!s.owned.includes(s.lantern)) s.lantern = "classic";
     if (AD_SKIES.indexOf(s.startSky) >= 0 && s.ownedSkies.indexOf(s.startSky) < 0) s.startSky = "sunset";
     s.slots[0] = s.ownedSkills.includes(s.slots[0]) ? s.slots[0] : "ember";
-    if (s.slots[1] && !s.ownedSkills.includes(s.slots[1])) s.slots[1] = "";
+    if (!s.slots[1] || !s.ownedSkills.includes(s.slots[1]) || s.slots[1] === s.slots[0]) s.slots[1] = "arc";
     if (d.settings && typeof d.settings === "object") {
       ["music", "sfx", "amb"].forEach((k) => {
         if (typeof d.settings[k] === "number" && isFinite(d.settings[k])) s.settings[k] = Math.max(0, Math.min(1, d.settings[k]));
@@ -1075,9 +1084,9 @@
         if (IMG.spark) drawSprite(IMG.spark, sx(s.x, cam), sy(s.y), 16);
       });
       run.bolts.forEach((b) => {
-        const look = boltLook(b.kind);
+        const look = boltLook(b);
         glowDot(sx(b.x, cam), sy(b.y), look.r, look.core, "rgba(255,255,255,0)");
-        if (IMG.spark) drawSprite(IMG.spark, sx(b.x, cam), sy(b.y), look.r);
+        if (IMG.spark) drawSprite(IMG.spark, sx(b.x, cam), sy(b.y), Math.max(12, look.r * 0.7));
       });
       drawEnemyHp(ex, ey);
       drawCasts(cam);
@@ -1094,11 +1103,8 @@
     })[img] || { hex: "#ff8aa0", glow: "rgba(255,120,150,0.95)" };
   }
 
-  function boltLook(kind) {
-    if (kind === "frost") return { r: 16, core: "rgba(198,244,255,1)" };
-    if (kind === "beam") return { r: 26, core: "rgba(255,244,210,1)" };
-    if (kind === "twin") return { r: 13, core: "rgba(255,236,150,1)" };
-    return { r: 16, core: "rgba(255,176,80,1)" };
+  function boltLook(b) {
+    return { r: b.r || 16, core: b.color || "#ffb050" };
   }
 
   function drawEnemyHp(ex, ey) {
@@ -1413,13 +1419,30 @@
     }
   }
 
+  function launchBolt(sk, shot) {
+    const y = run.y + (shot.dy || 0);
+    run.bolts.push({
+      x: run.x + 48,
+      y: y,
+      y0: y,
+      dmg: sk.dmg || 1,
+      speed: shot.speed || sk.speed || 640,
+      amp: shot.amp != null ? shot.amp : (sk.amp || 0),
+      freq: shot.freq || sk.freq || 0,
+      phase: shot.phase || 0,
+      age: 0,
+      r: sk.r || 16,
+      color: sk.color || "#ffb050"
+    });
+  }
+
   function useSkill(id) {
     if (!run || run.phase !== "fight" || !id) return;
     const sk = skillById(id);
     if (!sk || (run.cd[id] || 0) > 0) return;
-    if (id === "heal" && run.hearts >= 3) return;
+    if (sk.heal && run.hearts >= 3) return;
     run.cd[id] = sk.cd;
-    if (id === "heal") {
+    if (sk.heal) {
       run.hearts = Math.min(3, run.hearts + 1);
       sfx("reward");
       burst(run.x, run.y, "#b8ffd0", 18, 150, 0.6, 6);
@@ -1430,35 +1453,21 @@
       return;
     }
     sfx("fire_shoot");
-    if (id === "frost" && run.enemy) run.enemy.slow = 3;
-    if (id === "twin") {
-      run.bolts.push({ x: run.x + 46, y: run.y - 28, dmg: 1, kind: "twin" });
-      run.bolts.push({ x: run.x + 46, y: run.y + 28, dmg: 1, kind: "twin" });
-      burst(run.x + 24, run.y, "#fff0a0", 14, 170, 0.4, 5);
-      ring(run.x, run.y, "#ffe9a0", 12, 110, 4);
-      return;
-    }
-    if (id === "frost") {
-      run.bolts.push({ x: run.x + 50, y: run.y, dmg: 1, kind: "frost" });
-      burst(run.x, run.y, "#c8f4ff", 16, 180, 0.5, 5);
-      addCast("nova", run.x, run.y, { life: 0.5, color: "#d8f6ff" });
-      return;
-    }
-    if (id === "beam") {
-      run.bolts.push({ x: run.x + 50, y: run.y, dmg: 3, kind: "beam" });
+    if (sk.slow && run.enemy) run.enemy.slow = sk.slow;
+    (sk.shots || [{ dy: 0 }]).forEach((shot) => launchBolt(sk, shot));
+    const tint = sk.color || "#ffb15a";
+    burst(run.x + 28, run.y, tint, sk.r > 24 ? 18 : 12, sk.speed < 400 ? 90 : 170, 0.4, 5);
+    if (sk.amp) ring(run.x, run.y, tint, 10, 100, 4);
+    if (sk.slow) addCast("nova", run.x, run.y, { life: 0.5, color: tint });
+    if (sk.beam) {
       addCast("beam", run.x, run.y, {
-        life: 0.32,
-        x2: run.enemy ? run.enemy.x : run.x + 480,
+        life: 0.28,
+        x2: run.enemy ? run.enemy.x : run.x + 520,
         y2: run.enemy ? run.enemy.y : run.y
       });
-      burst(run.x + 40, run.y, "#fff6d0", 12, 100, 0.3, 6);
       flashRgb = "255,230,170";
-      flash = 0.32;
-      return;
+      flash = 0.28;
     }
-    run.bolts.push({ x: run.x + 50, y: run.y, dmg: 1, kind: "ember" });
-    burst(run.x + 36, run.y, "#ffb15a", 12, 160, 0.35, 5);
-    ring(run.x + 16, run.y, "#ffd27a", 8, 90, 4);
   }
 
   function addCast(kind, x, y, extra) {
@@ -1495,9 +1504,11 @@
       mote(s.x, s.y, 30, (Math.random() - 0.5) * 24, 0.22, s.hex || "#ffb0c4", 3, 0);
     });
     run.bolts.forEach((b) => {
-      b.x += (b.kind === "beam" ? 920 : 640) * dt;
-      const col = b.kind === "frost" ? "#c8f4ff" : b.kind === "beam" ? "#fff6d0" : "#ffb15a";
-      mote(b.x, b.y, -24, (Math.random() - 0.5) * 18, 0.2, col, b.kind === "beam" ? 5 : 3, 0);
+      b.age = (b.age || 0) + dt;
+      b.x += (b.speed || 640) * dt;
+      if (b.amp && e) b.y0 += (e.y - b.y0) * Math.min(1, dt * 1.6);
+      if (b.amp) b.y = b.y0 + Math.sin(b.age * (b.freq || 6) + (b.phase || 0)) * b.amp;
+      mote(b.x, b.y, -20, (Math.random() - 0.5) * (b.amp ? 36 : 16), 0.22, b.color || "#ffb15a", (b.r || 16) > 24 ? 6 : 3, 0);
     });
     run.shots.forEach((s) => {
       const dx = s.x - run.x;
