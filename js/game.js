@@ -1292,7 +1292,6 @@
       const n = step - run.coinStep;
       run.coinStep = step;
       save.coins += n;
-      sfx("pickup");
       burst(run.x, run.y - 20, "#ffe08a", 6, 90, 0.35, 4);
       run.gained.coins += n;
       mark();
