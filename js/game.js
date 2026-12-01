@@ -1727,8 +1727,14 @@
       const ad = AD_SKIES.indexOf(w.id) >= 0;
       const el = document.createElement("div");
       el.className = "card";
+      const top = document.createElement("div");
+      top.className = "sky-top";
+      const chip = document.createElement("i");
+      chip.className = "sky-chip";
+      chip.style.background = "linear-gradient(180deg," + w.top + "," + w.mid + " 55%," + w.bot + ")";
       const b = document.createElement("b");
       b.textContent = w.name;
+      top.append(chip, b);
       const p = document.createElement("span");
       p.className = "fine";
       p.textContent = open ? (save.startSky === w.id ? "You start here." : "Tap to start here.") : (ad ? SKY_COST[w.id] + " Glow. One ad adds " + AD_GLOW + "." : "Reach " + fmt(w.unlock) + " m to open.");
@@ -1750,7 +1756,7 @@
         btn.disabled = true;
         btn.dataset.act = "sky";
       }
-      el.append(b, p, btn);
+      el.append(top, p, btn);
       list.appendChild(el);
     });
     show("skies");
