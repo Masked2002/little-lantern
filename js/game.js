@@ -560,6 +560,7 @@
   const FLY_ART = ["butterfly_blue", "butterfly_peach", "butterfly_violet", "bee", "dragonfly"];
   const FLY_W = { butterfly_blue: 44, butterfly_peach: 44, butterfly_violet: 44, bee: 34, dragonfly: 58 };
   let life = [];
+  let jellyShots = [];
   let nextGroup = 0.2;
 
   function drawSheet(id, x, y, w, h, t, flip) {
@@ -638,21 +639,40 @@
       });
     }
     const jelly = Math.random() < 0.5 ? "realm_jelly_a" : "realm_jelly_b";
-    const fromLeft = Math.random() < 0.5;
-    life.push({
-      art: jelly, kind: "jelly",
-      x: onScreen ? W * (0.55 + Math.random() * 0.3) : (fromLeft ? -70 : W + 70),
-      y: H * (0.18 + Math.random() * 0.38),
-      vx: (fromLeft || onScreen ? 1 : -1) * (26 + Math.random() * 16),
-      vy: (Math.random() - 0.5) * 10,
-      ph: Math.random() * 6.28, face: 1, w: 112, life: 42, age: 0
-    });
+    const inFlight = screen === "play" && run && run.phase === "fly";
+    if (inFlight && !life.some((c) => c.chase)) {
+      const L = lanternScreen();
+      life.push({
+        art: jelly, kind: "jelly", chase: true,
+        x: L.x - Math.min(190, W * 0.2),
+        y: L.y + (Math.random() < 0.5 ? -70 : 70),
+        vx: 0, vy: 0,
+        ph: Math.random() * 6.28, face: 1, w: 112,
+        chaseFor: 7 + Math.random() * 3, shot: 0.7, age: 0
+      });
+    } else if (!inFlight) {
+      const fromLeft = Math.random() < 0.5;
+      life.push({
+        art: jelly, kind: "jelly",
+        x: onScreen ? W * (0.55 + Math.random() * 0.3) : (fromLeft ? -70 : W + 70),
+        y: H * (0.18 + Math.random() * 0.38),
+        vx: (fromLeft || onScreen ? 1 : -1) * (26 + Math.random() * 16),
+        vy: (Math.random() - 0.5) * 10,
+        ph: Math.random() * 6.28, face: 1, w: 112, life: 42, age: 0
+      });
+    }
+  }
+
+  function lanternScreen() {
+    if (screen === "play" && run) return { x: sx(run.x, run.x - worldW * 0.28), y: sy(run.y) };
+    return { x: W * 0.32, y: H * 0.46 };
   }
 
   function updateLife(dt) {
     const worldId = screen === "play" && run ? worldAt(meters()).id : "sunset";
     if (worldId === "space") {
       life = [];
+      jellyShots = [];
       return;
     }
     nextGroup -= dt;
@@ -660,10 +680,35 @@
       spawnGroup(worldId, life.length === 0);
       nextGroup = 14 + Math.random() * 10;
     }
-    const scroll = screen === "play" && run && run.phase === "fly" ? 36 : 10;
+    const flying = screen === "play" && run && run.phase === "fly";
+    if (!flying) jellyShots = [];
+    const scroll = flying ? 36 : 10;
     life = life.filter((c) => {
       c.age += dt;
       c.ph += dt;
+      if (c.chase) {
+        if (!flying) return false;
+        const L = lanternScreen();
+        if (c.age < c.chaseFor) {
+          const tx = L.x - Math.min(170, W * 0.18);
+          c.x += (tx - c.x) * Math.min(1, dt * 2.2);
+          c.y += (L.y - c.y) * Math.min(1, dt * 1.8);
+          c.face = 1;
+          c.shot -= dt;
+          if (c.shot <= 0) {
+            c.shot = 1.25 + Math.random() * 0.45;
+            const dx = L.x - c.x;
+            const dy = L.y - c.y;
+            const len = Math.hypot(dx, dy) || 1;
+            jellyShots.push({ x: c.x + 20, y: c.y, vx: dx / len * 260, vy: dy / len * 260 });
+            sfx("enemy_shoot");
+            burst(run.x - 90, run.y, "#7ef0e0", 8, 80, 0.3, 4);
+          }
+        } else {
+          c.x -= 160 * dt;
+        }
+        return c.x > -240 && c.age < c.chaseFor + 2.5;
+      }
       c.x += c.vx * dt;
       c.y += (c.vy + Math.sin(c.ph * (c.kind === "bird" ? 2 : 5)) * (c.kind === "jelly" ? 10 : c.kind === "bird" ? 22 : 48)) * dt;
       c.x -= scroll * dt;
@@ -671,6 +716,19 @@
       const outside = c.x < -240 || c.x > W + 240 || c.y < -240 || c.y > H + 240;
       return c.age < c.life && !(outside && c.age > 1.4);
     });
+    if (!flying || !run) return;
+    const L = lanternScreen();
+    jellyShots.forEach((s) => {
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      const dx = s.x - L.x;
+      const dy = s.y - L.y;
+      if (dx * dx + dy * dy < 40 * 40) {
+        s.hit = true;
+        hurt(false, "A jelly struck the light");
+      }
+    });
+    jellyShots = jellyShots.filter((s) => !s.hit && s.x > -80 && s.x < W + 80 && s.y > -80 && s.y < H + 80);
   }
 
   function drawLife() {
@@ -680,6 +738,10 @@
       const bob = Math.sin(c.ph * 3) * (c.kind === "jelly" ? 6 : 3);
       const h = c.w * d.fh / d.fw;
       drawSheet(c.art, c.x, c.y + bob, c.w, h, c.ph, c.face < 0);
+    });
+    jellyShots.forEach((s) => {
+      glowDot(s.x, s.y, 18, "rgba(126,240,224,0.95)", "rgba(255,255,255,0)");
+      if (IMG.spark) drawSprite(IMG.spark, s.x, s.y, 14);
     });
   }
 
@@ -1217,7 +1279,7 @@
     return y;
   }
 
-  function hurt(fromFight) {
+  function hurt(fromFight, reason) {
     if (run.hurtT > 0) return;
     if (run.shield) {
       run.shield = false;
@@ -1242,7 +1304,7 @@
       }
       return;
     }
-    endRun("The lantern faded");
+    endRun(reason || "The lantern faded");
   }
 
   function chase(cur, target, rate, dt) {
