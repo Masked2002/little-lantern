@@ -484,6 +484,7 @@
     worldW = WORLD_H * (W / H);
   }
 
+  const MOVER = 0.5;
   function sx(x, cam) { return (x - cam) * (H / WORLD_H); }
   function sy(y) { return y * (H / WORLD_H); }
   function playCam() { return run.x - worldW * 0.5; }
@@ -743,16 +744,18 @@
   function drawLife() {
     life.forEach((c) => {
       if (c.chase) {
-        if (!drawEnemyAnim(c.art, c.x, c.y, c.w, c.age, true) && IMG[c.art] && IMG[c.art].naturalWidth) {
-          drawSprite(IMG[c.art], c.x, c.y, c.w);
+        const hw = c.w * MOVER;
+        if (!drawEnemyAnim(c.art, c.x, c.y, hw, c.age, true) && IMG[c.art] && IMG[c.art].naturalWidth) {
+          drawSprite(IMG[c.art], c.x, c.y, hw);
         }
         return;
       }
       const d = SHEETS[c.art];
       if (!d) return;
       const bob = Math.sin(c.ph * 3) * (c.kind === "jelly" ? 6 : 3);
-      const h = c.w * d.fh / d.fw;
-      drawSheet(c.art, c.x, c.y + bob, c.w, h, c.ph, c.face < 0);
+      const w = c.w * MOVER;
+      const h = w * d.fh / d.fw;
+      drawSheet(c.art, c.x, c.y + bob, w, h, c.ph, c.face < 0);
     });
     jellyShots.forEach((s) => {
       glowDot(s.x, s.y, 18, s.glow || "rgba(255,160,120,0.95)", "rgba(255,255,255,0)");
@@ -910,8 +913,9 @@
     animals.forEach((a) => {
       const d = SHEETS[a.art];
       if (!d || !IMG[a.art]) return;
-      const ah = a.w * d.fh / d.fw;
-      drawSheet(a.art, a.x, H * 0.9 - ah / 2, a.w, ah, a.ph, a.dir < 0);
+      const aw = a.w * MOVER;
+      const ah = aw * d.fh / d.fw;
+      drawSheet(a.art, a.x, H * 0.9 - ah / 2, aw, ah, a.ph, a.dir < 0);
     });
   }
 
@@ -1076,7 +1080,7 @@
           drawSprite(spark, lx + Math.sin(run.age * 2.4 + i * 1.7) * 16, ly - 18, 11 + (i % 2) * 4);
           ctx.globalAlpha = 1;
         }
-        drawLantern(lx, ly, 0.34, skin, s.lean, 1, true);
+        drawLantern(lx, ly, 0.34 * MOVER, skin, s.lean, 1, true);
       });
     });
     run.obs.forEach((o) => {
@@ -1096,7 +1100,7 @@
         }
       } else {
         const y = o.y + Math.sin(run.age * 1.4 + o.ph) * 150;
-        const size = o.r * 2.1 * sc;
+        const size = o.r * 2.1 * sc * MOVER;
         if (saw) {
           const sxw = sx(o.x, cam);
           const syw = sy(y);
@@ -1129,7 +1133,7 @@
         }
         ctx.globalAlpha = 1;
       }
-      if (img) drawSprite(img, fx, fy, 34 * sc);
+      if (img) drawSprite(img, fx, fy, 34 * sc * MOVER);
       else {
         ctx.fillStyle = "#ffe56a";
         ctx.beginPath();
@@ -1137,7 +1141,7 @@
         ctx.fill();
       }
     });
-    drawLantern(sx(run.x, cam), sy(run.y), Math.max(0.68, H / 980), save.lantern, run.tilt, run.squash, true);
+    drawLantern(sx(run.x, cam), sy(run.y), Math.max(0.68, H / 980) * MOVER, save.lantern, run.tilt, run.squash, true);
     if (run.shade > cam - 100) {
       ctx.fillStyle = "#1a0c30";
       ctx.fillRect(0, 0, Math.max(0, sx(run.shade, cam)), H);
@@ -1145,9 +1149,9 @@
     if (run.phase === "fight" && run.enemy) {
       const ex = sx(run.enemy.x, cam);
       const ey = sy(run.enemy.y);
-      if (!drawEnemyAnim(run.enemy.img, ex, ey, 168, run.enemy.t)) {
+      if (!drawEnemyAnim(run.enemy.img, ex, ey, 168 * MOVER, run.enemy.t)) {
       const face = IMG[run.enemy.img];
-      if (face) drawSprite(face, ex, ey, 150);
+      if (face) drawSprite(face, ex, ey, 150 * MOVER);
       else {
         ctx.fillStyle = "#6a3ad4";
         ctx.beginPath();
@@ -1255,7 +1259,7 @@
       menuT += 0.016;
       const x = menuT * 80;
       drawWorld(x, save.best);
-      drawLantern(W * 0.5, H * 0.46 + Math.sin(menuT) * 16, Math.max(0.72, H / 880), save.lantern, Math.sin(menuT * 1.4) * 0.06, 1, true);
+      drawLantern(W * 0.5, H * 0.46 + Math.sin(menuT) * 16, Math.max(0.72, H / 880) * MOVER, save.lantern, Math.sin(menuT * 1.4) * 0.06, 1, true);
     }
     drawLife();
     const camNow = screen === "play" && run ? playCam() : menuT * 80;
@@ -1397,7 +1401,7 @@
         const y = o.y + Math.sin(run.age * 1.4 + o.ph) * 150;
         const dx = run.x - o.x;
         const dy = run.y - y;
-        if (dx * dx + dy * dy < (o.r + R - 10) * (o.r + R - 10)) hurt(false);
+        if (dx * dx + dy * dy < (o.r * MOVER + R - 10) * (o.r * MOVER + R - 10)) hurt(false);
         else if (Math.random() < dt * 5) mote(o.x, y, (Math.random() - 0.5) * 50, (Math.random() - 0.5) * 50, 0.28, "#ff7a72", 3, 0);
       }
     });
