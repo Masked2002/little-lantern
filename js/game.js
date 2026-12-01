@@ -584,7 +584,7 @@
     return true;
   }
 
-  function drawEnemyAnim(id, x, y, screenH, t) {
+  function drawEnemyAnim(id, x, y, screenH, t, flip) {
     const d = ENEMY_ANIM[id];
     const img = IMG[id + "_anim"];
     if (!d || !img || !img.naturalWidth) return false;
@@ -608,11 +608,18 @@
     const fw = d.fw * tk;
     const fh = d.fh * tk;
     const k = screenH / (d.sh * d.u);
+    ctx.save();
+    if (flip) {
+      ctx.translate(x, y);
+      ctx.scale(-1, 1);
+      ctx.translate(-x, -y);
+    }
     ctx.drawImage(
       img,
       (idx % d.cols) * fw, Math.floor(idx / d.cols) * fh, fw, fh,
       x + d.ox * d.u * k - d.fw * k / 2, y + d.oy * d.u * k - d.fh * k / 2, d.fw * k, d.fh * k
     );
+    ctx.restore();
     return true;
   }
 
@@ -639,26 +646,26 @@
       });
     }
     const jelly = Math.random() < 0.5 ? "realm_jelly_a" : "realm_jelly_b";
+    const fromLeft = Math.random() < 0.5;
+    life.push({
+      art: jelly, kind: "jelly",
+      x: onScreen ? W * (0.55 + Math.random() * 0.3) : (fromLeft ? -70 : W + 70),
+      y: H * (0.18 + Math.random() * 0.38),
+      vx: (fromLeft || onScreen ? 1 : -1) * (26 + Math.random() * 16),
+      vy: (Math.random() - 0.5) * 10,
+      ph: Math.random() * 6.28, face: 1, w: 112, life: 42, age: 0
+    });
     const inFlight = screen === "play" && run && run.phase === "fly";
     if (inFlight && !life.some((c) => c.chase)) {
+      const hunters = CREATURES.filter((c) => c.img !== "enemy_04_jelly");
+      const pick = hunters[Math.floor(Math.random() * hunters.length)];
       const L = lanternScreen();
       life.push({
-        art: jelly, kind: "jelly", chase: true,
-        x: L.x - Math.min(190, W * 0.2),
-        y: L.y + (Math.random() < 0.5 ? -70 : 70),
+        art: pick.img, name: pick.name, kind: "hunter", chase: true,
+        x: 8, y: L.y,
         vx: 0, vy: 0,
-        ph: Math.random() * 6.28, face: 1, w: 112,
+        ph: 0, face: 1, w: 150,
         chaseFor: 7 + Math.random() * 3, shot: 0.7, age: 0
-      });
-    } else if (!inFlight) {
-      const fromLeft = Math.random() < 0.5;
-      life.push({
-        art: jelly, kind: "jelly",
-        x: onScreen ? W * (0.55 + Math.random() * 0.3) : (fromLeft ? -70 : W + 70),
-        y: H * (0.18 + Math.random() * 0.38),
-        vx: (fromLeft || onScreen ? 1 : -1) * (26 + Math.random() * 16),
-        vy: (Math.random() - 0.5) * 10,
-        ph: Math.random() * 6.28, face: 1, w: 112, life: 42, age: 0
       });
     }
   }
@@ -690,8 +697,8 @@
         if (!flying) return false;
         const L = lanternScreen();
         if (c.age < c.chaseFor) {
-          const tx = L.x - Math.min(170, W * 0.18);
-          c.x += (tx - c.x) * Math.min(1, dt * 2.2);
+          const tx = Math.max(28, W * 0.045);
+          c.x += (tx - c.x) * Math.min(1, dt * 3);
           c.y += (L.y - c.y) * Math.min(1, dt * 1.8);
           c.face = 1;
           c.shot -= dt;
@@ -700,9 +707,10 @@
             const dx = L.x - c.x;
             const dy = L.y - c.y;
             const len = Math.hypot(dx, dy) || 1;
-            jellyShots.push({ x: c.x + 20, y: c.y, vx: dx / len * 260, vy: dy / len * 260 });
+            const tint = enemyTint(c.art);
+            jellyShots.push({ x: c.x + 70, y: c.y, vx: dx / len * 260, vy: dy / len * 260, glow: tint.glow, who: c.name });
             sfx("enemy_shoot");
-            burst(run.x - 90, run.y, "#7ef0e0", 8, 80, 0.3, 4);
+            burst(run.x - 220, run.y, tint.hex, 8, 80, 0.3, 4);
           }
         } else {
           c.x -= 160 * dt;
@@ -725,7 +733,7 @@
       const dy = s.y - L.y;
       if (dx * dx + dy * dy < 40 * 40) {
         s.hit = true;
-        hurt(false, "A jelly struck the light");
+        hurt(false, (s.who || "A monster") + " struck the light");
       }
     });
     jellyShots = jellyShots.filter((s) => !s.hit && s.x > -80 && s.x < W + 80 && s.y > -80 && s.y < H + 80);
@@ -733,6 +741,12 @@
 
   function drawLife() {
     life.forEach((c) => {
+      if (c.chase) {
+        if (!drawEnemyAnim(c.art, c.x, c.y, c.w, c.age, true) && IMG[c.art] && IMG[c.art].naturalWidth) {
+          drawSprite(IMG[c.art], c.x, c.y, c.w);
+        }
+        return;
+      }
       const d = SHEETS[c.art];
       if (!d) return;
       const bob = Math.sin(c.ph * 3) * (c.kind === "jelly" ? 6 : 3);
@@ -740,7 +754,7 @@
       drawSheet(c.art, c.x, c.y + bob, c.w, h, c.ph, c.face < 0);
     });
     jellyShots.forEach((s) => {
-      glowDot(s.x, s.y, 18, "rgba(126,240,224,0.95)", "rgba(255,255,255,0)");
+      glowDot(s.x, s.y, 18, s.glow || "rgba(255,160,120,0.95)", "rgba(255,255,255,0)");
       if (IMG.spark) drawSprite(IMG.spark, s.x, s.y, 14);
     });
   }
