@@ -1,0 +1,32 @@
+LITTLE LANTERN — YOUTUBE PLAYABLE
+
+This folder is the portrait HTML version made for YouTube Playables.
+The Godot game in "Little Lantern" is unchanged.
+
+UPLOAD
+Zip the files inside this folder so index.html is at the top of the zip
+(not inside an extra folder). Upload that zip in the YouTube Playables
+developer portal. Turn on ads there if you want the Watch buttons to show ads.
+
+WHAT CHANGED FROM THE PHONE GAME
+Real-money prices are gone. The Lantern Pass costs 500 coins you earn by
+flying (about five good runs), not rupees. Coins, Glow and Crystals are all
+earned in the game.
+The same optional gifts are still there: a revive, and 3 crystals or 200 glow
+up to three times a day. On YouTube those buttons say Watch and play a YouTube
+rewarded ad. You can always keep playing without watching. If an ad cannot
+play, the gift is the same short breath as in the phone game. No extra ads
+were added. YouTube may still show its own ad before the game loads.
+
+SAVES
+On YouTube, progress is stored on the player's YouTube account
+(ytgame saveData). YouTube requires this and does not allow a second save
+on the device. The same account brings the save back on their other devices.
+Outside YouTube, opening this page in a browser keeps the save in that browser.
+
+This build is the drift, the skies, fireflies, the Shade, creatures, the shop
+and skills, using the painted skies, lanterns, islands, pillars, saws,
+butterflies, birds, tentacled jellies and creature pictures from the game.
+The pictures are about 14 MB. Wing and tentacle sheets play in the flight.
+The bigger fight animations load after the game is ready, so the first
+download stays under YouTube's 30 MB limit.

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Little Lantern</title>
+<link rel="stylesheet" href="css/game.css?v=set">
+</head>
+<body>
+<script src="https://www.youtube.com/game_api/v1"></script>
+<canvas id="view"></canvas>
+
+<div id="topbar">
+  <span class="pill"><img src="assets/icons/icon_sparkle.webp" alt=""><b id="c-coins">0 coins</b></span>
+  <span class="pill"><img src="assets/icons/icon_glow.webp" alt=""><b id="c-glow">0 glow</b></span>
+  <span class="pill"><img src="assets/icons/icon_crystal.webp" alt=""><b id="c-crys">0 crystals</b></span>
+</div>
+
+<section id="menu" class="screen show">
+  <div class="panel">
+    <h1>Little Lantern</h1>
+    <p class="tag">float · breathe · glow</p>
+    <p class="pill best"><img src="assets/icons/icon_flag.webp" alt=""><b id="best">Best 0 m</b></p>
+    <button class="primary" data-act="drift"><img src="assets/icons/icon_play.webp" alt="">Drift</button>
+    <div class="nav">
+      <button data-act="shop"><img src="assets/icons/icon_chest.webp" alt=""><span>Shop</span></button>
+      <button data-act="skies"><img src="assets/icons/icon_map.webp" alt=""><span>Skies</span></button>
+      <button data-act="skills"><img src="assets/icons/icon_skill.webp" alt=""><span>Skills</span></button>
+      <button data-act="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd27a" d="M19.4 13a7.8 7.8 0 0 0 .1-1 7.8 7.8 0 0 0-.1-1l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.4 7.4 0 0 0-1.7-1l-.4-2.5a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.5 8.8a.5.5 0 0 0 .1.6l2 1.6a7.8 7.8 0 0 0-.1 1 7.8 7.8 0 0 0 .1 1l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3a.5.5 0 0 0 .6.2l2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5a.5.5 0 0 0 .5.4h3.8a.5.5 0 0 0 .5-.4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1a.5.5 0 0 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6ZM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5Z"/></svg><span>Settings</span></button>
+    </div>
+    <p class="fine" id="menu-note"></p>
+  </div>
+</section>
+
+<section id="shop" class="screen">
+  <header class="bar"><button data-act="back">Back</button><h2>Shop</h2></header>
+  <div id="shop-list" class="list"></div>
+</section>
+
+<section id="skies" class="screen">
+  <header class="bar"><button data-act="back">Back</button><h2>Skies</h2></header>
+  <div id="sky-list" class="list"></div>
+</section>
+
+<section id="skills" class="screen">
+  <header class="bar"><button data-act="back">Back</button><h2>Skills</h2></header>
+  <p class="fine">Tap a slot, then tap a skill you own.</p>
+  <div class="row" id="skill-slots"></div>
+  <div id="skill-list" class="list"></div>
+</section>
+
+<div id="hud">
+  <div id="distblock"><b id="dist">0 m</b><span id="worldname"></span></div>
+  <div id="light" aria-hidden="true"><i id="lightfill"></i></div>
+  <button id="btn-pause" data-act="pause" aria-label="Pause"><img src="assets/icons/icon_pause.webp" alt=""></button>
+  <div id="hearts"></div>
+  <div id="fightbar">
+    <p id="ename"></p>
+    <div id="ehp"><i id="ehpfill"></i></div>
+    <div class="row">
+      <button id="btn-fire" data-act="fire">Fire</button>
+      <button id="btn-skill" data-act="skill">Skill</button>
+    </div>
+  </div>
+  <p id="hint"></p>
+</div>
+
+<section id="settings" class="screen">
+  <header class="bar"><button data-act="back">Back</button><h2>Settings</h2></header>
+  <div id="settings-list" class="list"></div>
+</section>
+
+<section id="pause" class="screen">
+  <div class="panel">
+    <h2>Paused</h2>
+    <button class="primary" data-act="resume">Continue</button>
+    <button data-act="settings">Settings</button>
+    <button data-act="home">Home</button>
+  </div>
+</section>
+
+<section id="over" class="screen">
+  <div class="panel">
+    <h2 id="over-title">The light rests</h2>
+    <p id="over-reason"></p>
+    <p id="over-score"></p>
+    <div id="over-actions" class="col"></div>
+  </div>
+</section>
+
+<section id="breath" class="screen">
+  <div class="orb" id="orb"></div>
+  <h2>One slow breath</h2>
+  <p class="fine">A little gift is yours.</p>
+</section>
+
+<p id="toast"></p>
+<script src="js/game.js?v=set"></script>
+</body>
+</html>
